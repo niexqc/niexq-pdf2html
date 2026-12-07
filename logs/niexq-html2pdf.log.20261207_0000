@@ -1,0 +1,12 @@
+2026-12-07 13:30:23.241	INFO	controllers/pub_ctr.go:40	使用默认安装的Chrome路径
+2026-12-07 13:30:34.762	INFO	controllers/pub_ctr.go:40	使用默认安装的Chrome路径
+2026-12-07 13:30:34.782	INFO	controllers/pdf_img.go:135	开始初始化PDFium
+2026-12-07 13:30:36.151	INFO	controllers/pdf_img.go:145	PDFium初始化完成
+2026-12-07 13:30:58.072	INFO	controllers/pub_ctr.go:40	使用默认安装的Chrome路径
+2026-12-07 13:30:58.095	INFO	controllers/img_ctr.go:69	开始截图：file://D:\github\niexq-pdf2html\pdfdir\2026\12\07\C85394DC84274F16B69A3E566AD229B3.html
+2026-12-07 13:31:14.089	INFO	controllers/pub_ctr.go:40	使用默认安装的Chrome路径
+2026-12-07 13:31:14.108	INFO	controllers/img_ctr.go:69	开始截图：file://D:\github\niexq-pdf2html\pdfdir\2026\12\07\DE84189C35604438AE71B82B41AF5285.html
+2026-12-07 13:31:14.617	INFO	controllers/img_ctr.go:69	开始截图：file://D:\github\niexq-pdf2html\pdfdir\2026\12\07\DE84189C35604438AE71B82B41AF5285.html
+2026-12-07 13:37:30.922	INFO	controllers/pub_ctr.go:46	使用默认安装的Chrome路径
+2026-12-07 13:37:30.943	INFO	controllers/img_ctr.go:69	开始截图：file://D:\github\niexq-pdf2html\pdfdir\2026\12\07\726B278CCCC84BE0B8D5B9C0AA5E6DCE.html
+2026-12-07 13:37:31.444	INFO	controllers/pub_ctr.go:115	开始转换：file://D:\github\niexq-pdf2html\pdfdir\2026\12\07\726B278CCCC84BE0B8D5B9C0AA5E6DCE.html

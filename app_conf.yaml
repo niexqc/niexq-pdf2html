@@ -6,10 +6,34 @@ server:
   serverPort: 19444
   # 是否开启GIN生产模式
   ginReleaseMode: true
- 
-# 数据库服务器列表
+
+# Chrome配置
 chromeConf:
-  #Chrome主程序的位置，如果chrome采用的安装形式，可不配置
+  # Chrome主程序的位置，安装版可不配置
   execPath:
-  #pdf结果目录
+  # pdf与图片结果目录
   pdfdir: pdfdir
+
+# 请求读取超时时间-秒
+sevrReadTimeout: 300
+# 响应写入超时时间-秒
+sevrWriteTimeout: 300
+# keep-alive连接的空闲超时-秒
+sevrIdleTimeout: 300
+# 服务最大并发数
+maxConcurrent: 50
+# 请求限制-MB
+maxRequestSize: 120
+# 全局内存缓冲区限制，超出部分自动写入临时文件-MB
+maxMultipartMemory: 32
+
+# 日志
+log:
+  # 日志文件的前缀
+  logNamePrefix: html2pdf
+  # debug|info|warn|error
+  logLevel: info
+  # 日志输出方式: 0-不打印,1-控制台,2-文件,3-都打印
+  outMode: 1
+  # 打印日志发生的详情: 0-不打印,1-详情,2-仅方法名称
+  printMethod: 2
