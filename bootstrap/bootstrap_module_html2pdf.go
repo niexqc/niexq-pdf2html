@@ -25,8 +25,10 @@ func newHtml2PdfModule(appConf *conf.AppConf, base *BaseModule) *Html2PdfModule 
 	return &Html2PdfModule{Html2PdfSvc: html2PdfSvc, PubCtrl: pubCtrl}
 }
 
-// registerRoutes 注册原来的五个 POST 接口。
+// registerRoutes 注册内置调试页和五个 POST 接口。
 func (m *Html2PdfModule) registerRoutes(svrGrp *gin.RouterGroup) {
+	svrGrp.GET("/", m.PubCtrl.DebugPage)
+	svrGrp.GET("/index.html", m.PubCtrl.DebugPage)
 	pub := svrGrp.Group("/pub")
 	pub.POST("/url2Pdf.do", m.PubCtrl.Url2Pdf)
 	pub.POST("/html2Pdf.do", m.PubCtrl.Html2Pdf)

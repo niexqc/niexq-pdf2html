@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gin-contrib/cors"
+	"github.com/gin-gonic/gin"
 	"github.com/niexqc/nlibs/ngin"
 )
 
@@ -40,6 +41,9 @@ func (app *App) NginConfRouter(appConf *conf.AppConf) {
 		MaxAge:           12 * time.Hour,
 	}))
 	app.Ngin.Static("/"+appConf.ChromeConf.Pdfdir, appConf.ChromeConf.Pdfdir)
+	app.Ngin.GinEngine.GET("/", func(c *gin.Context) {
+		c.Redirect(http.StatusFound, "/"+appConf.Server.AppName+"/")
+	})
 
 	svrGrp := app.Ngin.GinEngine.Group("/" + appConf.Server.AppName)
 	svrGrp.Use(ngin.RecoveryHandlerFunc())
@@ -58,6 +62,7 @@ func (app *App) ServerStart(appConf *conf.AppConf) {
 		IdleTimeout:  time.Duration(appConf.SevrIdleTimeout) * time.Second,
 	}
 	slog.Info("服务启动...", "端口", appConf.Server.ServerPort)
+	slog.Info("接口调试页", "地址", fmt.Sprintf("http://127.0.0.1:%d/%s/", appConf.Server.ServerPort, appConf.Server.AppName))
 	if err := svr.ListenAndServe(); err != nil {
 		slog.Error("服务启动失败:", "err", err)
 		panic(err)

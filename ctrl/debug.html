@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>接口调试</title>
+  <style>
+    :root {
+      --ink: #1c2630;
+      --muted: #5c6b76;
+      --sheet: #f7f8f6;
+      --steel: #e4ebef;
+      --line: #d3dee3;
+      --field: #ffffff;
+      --cyan: #0c6b73;
+      --cyan-deep: #084e54;
+      --magenta: #b4234a;
+      --bad: #8f2d2d;
+      --bad-bg: #f8ecec;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--steel);
+      font: 15px/1.45 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    .shell {
+      display: grid;
+      grid-template-columns: 196px minmax(320px, 1fr) minmax(340px, 1.15fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      height: 100vh;
+    }
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 18px;
+      background: var(--sheet);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .mark { position: relative; width: 22px; height: 22px; flex: none; }
+    .mark i, .mark b { position: absolute; }
+    .mark i { background: var(--cyan); }
+    .mark i:first-child { left: 10px; top: 0; width: 2px; height: 22px; }
+    .mark i:nth-child(2) { left: 0; top: 10px; width: 22px; height: 2px; }
+    .mark b {
+      left: 4px; top: 4px;
+      width: 14px; height: 14px;
+      border: 2px solid var(--magenta);
+      border-radius: 50%;
+    }
+    h1 {
+      margin: 0;
+      font: 600 22px/1.2 "Palatino Linotype", "Songti SC", Palatino, serif;
+    }
+    #endpoint {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font: 13px/1.3 "Cascadia Mono", Consolas, ui-monospace, monospace;
+      overflow-wrap: anywhere;
+    }
+    nav {
+      background: var(--sheet);
+      border-right: 1px solid var(--line);
+      padding: 10px;
+      overflow: auto;
+    }
+    nav button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-left: 3px solid transparent;
+      padding: 9px 10px;
+      margin: 0 0 2px;
+    }
+    nav button[aria-pressed="true"] {
+      background: #fff;
+      border-left-color: var(--cyan);
+      font-weight: 650;
+    }
+    .ticket, .proof { min-width: 0; overflow: auto; }
+    .ticket {
+      background: var(--sheet);
+      border-right: 1px solid var(--line);
+      padding: 16px 18px 32px;
+    }
+    .proof { padding: 16px 18px 32px; }
+    h2 { margin: 0 0 12px; font-size: 16px; font-weight: 650; }
+    [data-panel] { margin-bottom: 4px; }
+    .row {
+      display: grid;
+      grid-template-columns: 5.5rem 1fr;
+      gap: 8px;
+      align-items: center;
+      margin: 0 0 10px;
+    }
+    .stack { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; }
+    .row > span, .stack > span, .margins span, .hint { color: var(--muted); }
+    .hint { margin: -4px 0 12px; font-size: 13px; }
+    input[type="text"], input[type="number"], input[type="url"], select, textarea {
+      width: 100%;
+      background: var(--field);
+      border: 1px solid #b7c6cc;
+      border-radius: 2px;
+      padding: 7px 8px;
+    }
+    textarea {
+      min-height: 148px;
+      resize: vertical;
+      font: 13px/1.45 "Cascadia Mono", Consolas, ui-monospace, monospace;
+    }
+    #bodyBox { min-height: 180px; }
+    .checks { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 12px; }
+    .checks label, .raw { display: flex; align-items: center; gap: 6px; }
+    .margins {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 0 0 12px;
+    }
+    .margins label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+    .actions { display: flex; gap: 8px; margin: 4px 0 14px; }
+    button.primary, button.ghost {
+      border-radius: 2px;
+      padding: 8px 14px;
+    }
+    button.primary { background: var(--cyan); color: #fff; border: 0; }
+    button.primary:hover { background: var(--cyan-deep); }
+    button.primary:disabled { opacity: 0.55; cursor: wait; }
+    button.ghost { background: #fff; border: 1px solid #b7c6cc; }
+    button.ghost:hover { border-color: var(--cyan); }
+    .file-line { display: flex; gap: 8px; align-items: center; }
+    .file-line input[type="file"] { flex: 1; }
+    #fileNote { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .status { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+    .fail {
+      margin: 0 0 8px;
+      padding: 8px 10px;
+      background: var(--bad-bg);
+      color: var(--bad);
+    }
+    pre.json {
+      margin: 0 0 12px;
+      padding: 12px;
+      max-height: 280px;
+      overflow: auto;
+      background: var(--ink);
+      color: #e7eef0;
+      font: 12.5px/1.5 "Cascadia Mono", Consolas, ui-monospace, monospace;
+    }
+    pre.json:empty { display: none; }
+    .sheet {
+      background: #fff;
+      border: 1px solid var(--line);
+      min-height: 240px;
+    }
+    .sheet iframe { width: 100%; height: 680px; border: 0; display: block; background: #fff; }
+    .sheet .empty { margin: 0; padding: 28px 16px; color: var(--muted); }
+    .file-actions { display: flex; gap: 8px; margin: 10px 0 0; }
+    .file-actions a { color: var(--cyan-deep); }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 10px;
+      padding: 10px;
+    }
+    .gallery figure { margin: 0; }
+    .gallery img { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); }
+    .gallery figcaption {
+      margin-top: 4px;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+    .gallery a { color: var(--cyan-deep); }
+    @media (max-width: 960px) {
+      .shell { height: auto; grid-template-columns: 1fr; grid-template-rows: auto; }
+      nav {
+        display: flex;
+        gap: 4px;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+        overflow: auto;
+      }
+      nav button { width: auto; white-space: nowrap; }
+      .ticket { border-right: 0; border-bottom: 1px solid var(--line); }
+      .margins { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <span class="mark" aria-hidden="true"><i></i><i></i><b></b></span>
+        <div>
+          <h1>接口调试</h1>
+          <p id="endpoint"></p>
+        </div>
+      </div>
+    </header>
+    <nav aria-label="接口">
+      <button type="button" data-api="url2Pdf" aria-pressed="true">URL 转 PDF</button>
+      <button type="button" data-api="html2Pdf">HTML 转 PDF</button>
+      <button type="button" data-api="url2Img">URL 转图片</button>
+      <button type="button" data-api="html2Img">HTML 转图片</button>
+      <button type="button" data-api="pdf2Img">PDF 转图片</button>
+    </nav>
+    <form class="ticket" id="ticket">
+      <h2 id="apiTitle">URL 转 PDF</h2>
+      <div data-panel="url">
+        <label class="row"><span>地址</span><input id="httpUrl" type="url" value="https://www.baidu.com"></label>
+      </div>
+      <div data-panel="html" hidden>
+        <label class="stack"><span>HTML</span><textarea id="htmlTxt"><!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"></head>
+<body>
+  <h1>接口调试</h1>
+  <p>这段 HTML 会交给 Chrome 转成 PDF 或图片。</p>
+</body>
+</html></textarea></label>
+      </div>
+      <div data-panel="pdf">
+        <label class="row"><span>纸张</span>
+          <select id="paperPreset">
+            <option value="letter" selected>Letter 8.5 × 11 英寸</option>
+            <option value="a4">A4 8.27 × 11.69 英寸</option>
+            <option value="a3">A3 11.69 × 16.54 英寸</option>
+            <option value="a5">A5 5.83 × 8.27 英寸</option>
+            <option value="custom">自定义</option>
+          </select>
+        </label>
+        <label class="row"><span>宽</span><input id="paperWidth" type="number" step="0.01" value="8.5"></label>
+        <label class="row"><span>高</span><input id="paperHeight" type="number" step="0.01" value="11"></label>
+        <p class="hint">宽高单位是英寸。要横向排版时再勾选横向。</p>
+        <div class="margins">
+          <label><span>上边距</span><input id="marginTop" type="number" step="0.01" value="0"></label>
+          <label><span>下边距</span><input id="marginBottom" type="number" step="0.01" value="0"></label>
+          <label><span>左边距</span><input id="marginLeft" type="number" step="0.01" value="0.4"></label>
+          <label><span>右边距</span><input id="marginRight" type="number" step="0.01" value="0.4"></label>
+        </div>
+        <div class="checks">
+          <label><input id="landscape" type="checkbox">横向</label>
+          <label><input id="displayHeaderFooter" type="checkbox">页眉页脚</label>
+          <label><input id="printBackground" type="checkbox" checked>打印背景</label>
+        </div>
+        <label class="row"><span>页码</span><input id="pdfPageRanges" type="text" placeholder="空为全部，例如 1-3"></label>
+      </div>
+      <div data-panel="img" hidden>
+        <label class="row"><span>格式</span>
+          <select id="imgFormat">
+            <option value="png" selected>png</option>
+            <option value="jpg">jpg</option>
+          </select>
+        </label>
+        <label class="row"><span>质量</span><input id="imgQuality" type="number" min="1" max="100" value="90"></label>
+        <p class="hint">质量只对 jpg 生效，1 到 100。</p>
+        <label class="row"><span>视口</span>
+          <select id="viewPreset">
+            <option value="letter" selected>Letter 816 × 1056</option>
+            <option value="a4">A4 794 × 1123</option>
+            <option value="screen">1280 × 720</option>
+            <option value="custom">自定义</option>
+          </select>
+        </label>
+        <label class="row"><span>宽</span><input id="viewWidth" type="number" min="1" value="816"></label>
+        <label class="row"><span>高</span><input id="viewHeight" type="number" min="1" value="1056"></label>
+        <label class="row"><span>缩放</span><input id="scale" type="number" min="0.1" max="2" step="0.1" value="1"></label>
+        <div class="checks">
+          <label><input id="viewportOnly" type="checkbox">只截当前视口</label>
+        </div>
+        <p class="hint">不勾选时截整页。宽高单位是像素，缩放最大 2。</p>
+      </div>
+      <div data-panel="pdfsrc" hidden>
+        <label class="row"><span>PDF 地址</span><input id="pdfUrl" type="text" placeholder="pdfdir/年/月/日/文件.pdf 或 http(s) 地址"></label>
+        <div class="stack">
+          <span>或本地文件</span>
+          <div class="file-line">
+            <input id="pdfFile" type="file" accept="application/pdf,.pdf" aria-label="本地 PDF 文件">
+            <button class="ghost" type="button" id="clearFile">清除</button>
+          </div>
+          <p id="fileNote"></p>
+        </div>
+        <p class="hint">地址和文件填一个即可。选了文件就发送文件内容。</p>
+      </div>
+      <div data-panel="pdfimg" hidden>
+        <label class="row"><span>格式</span>
+          <select id="pdfImgFormat">
+            <option value="png">png</option>
+            <option value="jpg" selected>jpg</option>
+          </select>
+        </label>
+        <label class="row"><span>质量</span><input id="pdfQuality" type="number" min="1" max="100" value="90"></label>
+        <label class="row"><span>DPI</span><input id="dpi" type="number" min="1" max="300" value="144"></label>
+        <p class="hint">默认 144，最大 300。单次最多 100 页。</p>
+        <label class="row"><span>页码</span><input id="pdfImgRanges" type="text" placeholder="空为全部，例如 1-3"></label>
+      </div>
+      <div class="actions">
+        <button class="primary" type="submit" id="send">调用接口</button>
+        <button class="ghost" type="button" id="cancel" hidden>取消</button>
+      </div>
+      <label class="raw"><input id="useRaw" type="checkbox">发送下面这份 JSON</label>
+      <textarea id="bodyBox" spellcheck="false" readonly></textarea>
+      <p class="hint" id="base64Hint" hidden>长文件在文本框里写成 __PDF_BASE64__，调用时会换成已读取的文件。</p>
+    </form>
+    <section class="proof" aria-live="polite">
+      <h2>结果</h2>
+      <p class="status" id="status">还没有调用。</p>
+      <p class="fail" id="fail" hidden></p>
+      <pre class="json" id="jsonOut"></pre>
+      <div class="sheet" id="preview"><p class="empty">调用之后，生成的 PDF 或图片显示在这里。</p></div>
+    </section>
+  </div>
+  <script>
+    const apis = {
+      url2Pdf: { title: "URL 转 PDF", path: "pub/url2Pdf.do", show: ["url", "pdf"] },
+      html2Pdf: { title: "HTML 转 PDF", path: "pub/html2Pdf.do", show: ["html", "pdf"] },
+      url2Img: { title: "URL 转图片", path: "pub/url2Img.do", show: ["url", "img"] },
+      html2Img: { title: "HTML 转图片", path: "pub/html2Img.do", show: ["html", "img"] },
+      pdf2Img: { title: "PDF 转图片", path: "pub/pdf2Img.do", show: ["pdfsrc", "pdfimg"] }
+    };
+    const papers = { letter: [8.5, 11], a4: [8.27, 11.69], a3: [11.69, 16.54], a5: [5.83, 8.27] };
+    const views = { letter: [816, 1056], a4: [794, 1123], screen: [1280, 720] };
+
+    const endpoint = document.getElementById("endpoint");
+    const apiTitle = document.getElementById("apiTitle");
+    const bodyBox = document.getElementById("bodyBox");
+    const useRaw = document.getElementById("useRaw");
+    const statusLine = document.getElementById("status");
+    const failBox = document.getElementById("fail");
+    const jsonOut = document.getElementById("jsonOut");
+    const preview = document.getElementById("preview");
+    const sendBtn = document.getElementById("send");
+    const cancelBtn = document.getElementById("cancel");
+    const fileNote = document.getElementById("fileNote");
+    const pdfFile = document.getElementById("pdfFile");
+
+    let current = "url2Pdf";
+    let pdfBase64 = "";
+    let payload = {};
+    let inflight = null;
+
+    function appBase() {
+      let path = location.pathname;
+      if (path.endsWith("index.html")) path = path.slice(0, -"index.html".length);
+      if (!path.endsWith("/")) path += "/";
+      return path;
+    }
+    function val(id) { return document.getElementById(id).value.trim(); }
+    function num(id) {
+      const raw = document.getElementById(id).value.trim();
+      if (raw === "") return 0;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : 0;
+    }
+    function checked(id) { return document.getElementById(id).checked; }
+
+    function buildPayload() {
+      const api = apis[current];
+      if (current === "pdf2Img") {
+        const body = {
+          format: val("pdfImgFormat"),
+          quality: num("pdfQuality"),
+          dpi: num("dpi"),
+          pageRanges: val("pdfImgRanges")
+        };
+        if (pdfBase64) body.pdfBase64 = pdfBase64;
+        else if (val("pdfUrl")) body.pdfUrl = val("pdfUrl");
+        return body;
+      }
+      const body = {};
+      if (api.show.includes("url")) body.httpUrl = val("httpUrl");
+      if (api.show.includes("html")) body.htmlTxt = document.getElementById("htmlTxt").value;
+      if (api.show.includes("pdf")) {
+        Object.assign(body, {
+          landscape: checked("landscape"),
+          displayHeaderFooter: checked("displayHeaderFooter"),
+          printBackground: checked("printBackground"),
+          paperWidth: num("paperWidth"),
+          paperHeight: num("paperHeight"),
+          marginTop: num("marginTop"),
+          marginBottom: num("marginBottom"),
+          marginLeft: num("marginLeft"),
+          marginRight: num("marginRight"),
+          pageRanges: val("pdfPageRanges")
+        });
+      }
+      if (api.show.includes("img")) {
+        Object.assign(body, {
+          format: val("imgFormat"),
+          quality: num("imgQuality"),
+          viewportOnly: checked("viewportOnly"),
+          width: num("viewWidth"),
+          height: num("viewHeight"),
+          scale: num("scale")
+        });
+      }
+      return body;
+    }
+
+    function previewJSON(obj) {
+      const copy = Object.assign({}, obj);
+      if (typeof copy.pdfBase64 === "string" && copy.pdfBase64.length > 80) {
+        copy.pdfBase64 = "__PDF_BASE64__";
+      }
+      return JSON.stringify(copy, null, 2);
+    }
+
+    function refreshBody() {
+      payload = buildPayload();
+      if (useRaw.checked) return;
+      bodyBox.value = previewJSON(payload);
+    }
+
+    function selectApi(id) {
+      current = id;
+      document.querySelectorAll("nav button").forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.api === id));
+      });
+      const show = new Set(apis[id].show);
+      document.querySelectorAll("[data-panel]").forEach((el) => {
+        el.hidden = !show.has(el.dataset.panel);
+      });
+      apiTitle.textContent = apis[id].title;
+      endpoint.textContent = "POST " + appBase() + apis[id].path;
+      document.getElementById("base64Hint").hidden = id !== "pdf2Img";
+      refreshBody();
+    }
+
+    function matchPreset(table, w, h) {
+      for (const [name, spec] of Object.entries(table)) {
+        if (Math.abs(w - spec[0]) < 0.001 && Math.abs(h - spec[1]) < 0.001) return name;
+      }
+      return "custom";
+    }
+
+    function fileUrl(p) {
+      if (/^https?:\/\//i.test(p)) return p;
+      return location.origin + "/" + String(p).replace(/^\/+/, "");
+    }
+
+    function link(text, href) {
+      const a = document.createElement("a");
+      a.href = href;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = text;
+      return a;
+    }
+
+    function showFail(text) {
+      failBox.hidden = !text;
+      failBox.textContent = text || "";
+    }
+
+    function renderPreview(data) {
+      preview.replaceChildren();
+      if (!data || data.code !== 0 || data.data == null || data.data === "") {
+        const p = document.createElement("p");
+        p.className = "empty";
+        p.textContent = data && data.code !== 0 ? "这次没有生成文件。" : "没有可预览的文件。";
+        preview.append(p);
+        return;
+      }
+      const files = Array.isArray(data.data) ? data.data : [data.data];
+      const pdfs = files.filter((p) => typeof p === "string" && p.toLowerCase().endsWith(".pdf"));
+      if (files.length === 1 && pdfs.length === 1) {
+        const frame = document.createElement("iframe");
+        frame.title = "PDF 预览";
+        frame.src = fileUrl(pdfs[0]);
+        preview.append(frame);
+        const actions = document.createElement("p");
+        actions.className = "file-actions";
+        const open = link("新标签打开", fileUrl(pdfs[0]));
+        const reuse = document.createElement("button");
+        reuse.type = "button";
+        reuse.className = "ghost";
+        reuse.textContent = "拿去转图片";
+        reuse.addEventListener("click", () => {
+          pdfBase64 = "";
+          pdfFile.value = "";
+          fileNote.textContent = "";
+          document.getElementById("pdfUrl").value = pdfs[0];
+          selectApi("pdf2Img");
+        });
+        actions.append(open, reuse);
+        preview.append(actions);
+        return;
+      }
+      const gallery = document.createElement("div");
+      gallery.className = "gallery";
+      files.forEach((item) => {
+        if (typeof item !== "string") return;
+        const fig = document.createElement("figure");
+        const img = document.createElement("img");
+        img.src = fileUrl(item);
+        img.alt = item;
+        const cap = document.createElement("figcaption");
+        cap.append(link(item, fileUrl(item)));
+        fig.append(img, cap);
+        gallery.append(fig);
+      });
+      preview.append(gallery);
+    }
+
+    document.querySelectorAll("nav button").forEach((btn) => {
+      btn.addEventListener("click", () => selectApi(btn.dataset.api));
+    });
+
+    document.getElementById("ticket").addEventListener("input", (ev) => {
+      if (ev.target === bodyBox || ev.target === useRaw) return;
+      if (ev.target.id === "paperWidth" || ev.target.id === "paperHeight") {
+        document.getElementById("paperPreset").value = matchPreset(
+          papers, num("paperWidth"), num("paperHeight")
+        );
+      }
+      if (ev.target.id === "viewWidth" || ev.target.id === "viewHeight") {
+        document.getElementById("viewPreset").value = matchPreset(
+          views, num("viewWidth"), num("viewHeight")
+        );
+      }
+      refreshBody();
+    });
+
+    document.getElementById("paperPreset").addEventListener("change", () => {
+      const spec = papers[document.getElementById("paperPreset").value];
+      if (!spec) return;
+      document.getElementById("paperWidth").value = spec[0];
+      document.getElementById("paperHeight").value = spec[1];
+      refreshBody();
+    });
+    document.getElementById("viewPreset").addEventListener("change", () => {
+      const spec = views[document.getElementById("viewPreset").value];
+      if (!spec) return;
+      document.getElementById("viewWidth").value = spec[0];
+      document.getElementById("viewHeight").value = spec[1];
+      refreshBody();
+    });
+
+    useRaw.addEventListener("change", () => {
+      bodyBox.readOnly = !useRaw.checked;
+      refreshBody();
+    });
+
+    pdfFile.addEventListener("change", () => {
+      const file = pdfFile.files && pdfFile.files[0];
+      if (!file) {
+        pdfBase64 = "";
+        fileNote.textContent = "";
+        refreshBody();
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || "");
+        const comma = text.indexOf(",");
+        pdfBase64 = comma >= 0 ? text.slice(comma + 1) : text;
+        fileNote.textContent = "已读取 " + file.name + "，" + Math.ceil(file.size / 1024) + " KB";
+        refreshBody();
+      };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById("clearFile").addEventListener("click", () => {
+      pdfFile.value = "";
+      pdfBase64 = "";
+      fileNote.textContent = "";
+      refreshBody();
+    });
+
+    document.getElementById("ticket").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      let body = payload;
+      if (useRaw.checked) {
+        try {
+          body = JSON.parse(bodyBox.value);
+        } catch (err) {
+          showFail("请求体不是合法 JSON。");
+          statusLine.textContent = "未发送";
+          return;
+        }
+        if (body && body.pdfBase64 === "__PDF_BASE64__") {
+          if (!pdfBase64) {
+            showFail("文本框里的 __PDF_BASE64__ 没有对应文件。请先选择 PDF。");
+            statusLine.textContent = "未发送";
+            return;
+          }
+          body.pdfBase64 = pdfBase64;
+        }
+      }
+      if (inflight) inflight.abort();
+      const ac = new AbortController();
+      inflight = ac;
+      sendBtn.disabled = true;
+      sendBtn.textContent = "正在转换…";
+      cancelBtn.hidden = false;
+      showFail("");
+      statusLine.textContent = "等待服务返回…";
+      const started = performance.now();
+      try {
+        const resp = await fetch(appBase() + apis[current].path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal: ac.signal
+        });
+        const text = await resp.text();
+        const ms = Math.round(performance.now() - started);
+        let data = null;
+        try { data = JSON.parse(text); } catch (err) { data = null; }
+        statusLine.textContent = data
+          ? "HTTP " + resp.status + " · " + ms + " ms · code " + data.code
+          : "HTTP " + resp.status + " · " + ms + " ms";
+        jsonOut.textContent = data ? JSON.stringify(data, null, 2) : text;
+        showFail(data && data.code !== 0 ? (data.msg || "调用失败") : "");
+        renderPreview(data);
+      } catch (err) {
+        if (err.name === "AbortError") {
+          statusLine.textContent = "已取消";
+          return;
+        }
+        statusLine.textContent = "没有连上服务";
+        jsonOut.textContent = String(err);
+        showFail(String(err));
+      } finally {
+        if (inflight === ac) inflight = null;
+        sendBtn.disabled = false;
+        sendBtn.textContent = "调用接口";
+        cancelBtn.hidden = true;
+      }
+    });
+
+    cancelBtn.addEventListener("click", () => {
+      if (inflight) inflight.abort();
+    });
+
+    selectApi("url2Pdf");
+  </script>
+</body>
+</html>

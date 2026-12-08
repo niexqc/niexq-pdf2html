@@ -61,6 +61,50 @@ func TestHtml2PdfAndImgRoutes(t *testing.T) {
 	}
 }
 
+func TestDebugPage(t *testing.T) {
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chdir(wd) })
+
+	appConf := &conf.AppConf{}
+	conf.ApplyDefault(appConf)
+	appConf.Server.AppName = "niexq-html2pdf"
+	appConf.Server.GinReleaseMode = true
+
+	app := NewApp(appConf)
+	app.NginConfRouter(appConf)
+
+	body := string(getRaw(t, app, "/niexq-html2pdf/"))
+	for _, want := range []string{"接口调试", "url2Pdf.do", "html2Pdf.do", "url2Img.do", "html2Img.do", "pdf2Img.do"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("page missing %s", want)
+		}
+	}
+	if !strings.Contains(body, "<title>接口调试</title>") {
+		t.Fatal("debug page title missing")
+	}
+
+	index := string(getRaw(t, app, "/niexq-html2pdf/index.html"))
+	if !strings.Contains(index, "pdf2Img.do") {
+		t.Fatal("index.html is not the debug page")
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	app.Ngin.GinEngine.ServeHTTP(rec, req)
+	if rec.Code != http.StatusFound {
+		t.Fatalf("root status=%d", rec.Code)
+	}
+	if loc := rec.Header().Get("Location"); loc != "/niexq-html2pdf/" {
+		t.Fatalf("location=%s", loc)
+	}
+}
+
 type apiResp struct {
 	Code int    `json:"code"`
 	Msg  string `json:"msg"`
