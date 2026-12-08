@@ -269,7 +269,7 @@ for i in {1..5000}
 
 ```
 
-6.非容器安装（CentOS）
+## 6.非容器安装（CentOS）
 
 ````bash
 #增加 google-chrome-repo
@@ -294,7 +294,7 @@ yum install -y google-chrome-stable --nogpgcheck
 
 ````
 
-7、使用openanolis作为基础镜像
+## 7、使用openanolis作为基础镜像
 
 ```bash
 
@@ -361,5 +361,65 @@ registry.cn-chengdu.aliyuncs.com/width-public/html2pdf:v2.0.0
 
 ```
 
+## 8、Debian作为基础镜像 
 
+```bash
+# registry.cn-chengdu.aliyuncs.com/width-public/wts-debian-font:trixie-20261123
+
+#产物： registry.cn-chengdu.aliyuncs.com/width-public/html2pdf:v3.0.0 
+
+
+# rm -rf build-html2pdf;mkdir -p /root/build-html2pdf;cd /root/build-html2pdf
+#编写DockerFile
+tee /root/build-html2pdf/Dockerfile <<-'EOF'
+FROM registry.cn-chengdu.aliyuncs.com/width-public/wts-debian-font:trixie-20261123
+#chrome
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      wget ca-certificates \
+ && wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb \
+ && apt-get install -y --no-install-recommends ./google-chrome-stable_current_amd64.deb \
+ && rm -f google-chrome-stable_current_amd64.deb \
+ && rm -rf /var/lib/apt/lists/*
+
+#僵尸进程问题处理  【https://github.com/krallin/tini】
+RUN curl -o /bin/tini https://sanzi-oss.widthsoft.com/fixdir/build-docker-img/tini-v0.19.0
+RUN chmod +x /bin/tini
+ENTRYPOINT ["/bin/tini","--"]
+
+#应用程序
+COPY html2pdf  /root/
+COPY app_conf.yaml  /root/app_conf.yaml
+RUN chmod -R 777 /root/html2pdf
+
+WORKDIR /root
+CMD ["/root/html2pdf"]
+
+EOF
+
+
+docker build -t registry.cn-chengdu.aliyuncs.com/width-public/html2pdf:v3.0.0 .
+ registry.cn-chengdu.aliyuncs.com/width-public/html2pdf:v3.0.0 
+
+
+#运行
+docker pull registry.cn-chengdu.aliyuncs.com/width-public/html2pdf:v1.0.0
+docker stop html2pdf;docker rm html2pdf
+docker run -d --restart=always --name html2pdf  -u root --privileged --cgroupns host \
+ -p 19444:19444 -m 1G  \
+ -v /root/html2pdf/:/root/pdfdir \
+registry.cn-chengdu.aliyuncs.com/width-public/html2pdf:v1.0.0
+
+
+#统计总进程数
+pstree -p |wc -l
+
+docker exec html2pdf pstree -p |wc -l
+
+#杀进程
+if (($(docker exec html2pdf pstree -p |wc -l)>4000));then docker restart html2pdf; fi
+# 
+docker run --rm -it registry.cn-chengdu.aliyuncs.com/width-public/wts-debian-font:trixie-20261123 /bin/bash 
+
+```
 
